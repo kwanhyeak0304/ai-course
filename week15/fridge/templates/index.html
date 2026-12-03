@@ -137,16 +137,18 @@
     <button type="submit" id="submit" disabled>재료 인식하기</button>
   </form>
 
-{% elif step == "received" %}
-  <h1>사진을 받았어요</h1>
-  <p class="sub">1단계 확인 화면입니다. 2단계에서 이 사진으로 재료를 인식합니다.</p>
+{% elif step == "ingredients" %}
+  <h1>인식된 재료</h1>
   <div class="card">
-    <span class="badge ok">서버 전송 성공</span>
-    <dl>
-      <dt>파일 이름</dt><dd>{{ filename }}</dd>
-      <dt>형식</dt><dd>{{ mime }}</dd>
-      <dt>크기</dt><dd>{{ size_kb }} KB</dd>
-    </dl>
+    {% if ingredients %}
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        {% for item in ingredients %}
+          <div style="font-size: 18px; padding: 8px 0; border-bottom: 1px solid var(--line);">{{ item }}</div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="margin: 0; font-size: 16px; color: var(--sub);">재료를 찾지 못했습니다</p>
+    {% endif %}
   </div>
   <a class="back" href="/">다른 사진 올리기</a>
 {% endif %}
