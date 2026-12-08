@@ -125,6 +125,7 @@
   {% if error %}<p class="badge warn" role="alert">{{ error }}</p>{% endif %}
 
   <form class="card" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="action" value="recognize">
     <div class="preview" id="preview">사진을 찍거나 골라 주세요</div>
     <label class="file-btn primary">
       카메라로 찍기
@@ -139,17 +140,70 @@
 
 {% elif step == "ingredients" %}
   <h1>인식된 재료</h1>
+  <form method="post">
+    {% if error %}<p class="badge warn" role="alert">{{ error }}</p>{% endif %}
   <div class="card">
     {% if ingredients %}
       <div style="display: flex; flex-direction: column; gap: 10px;">
         {% for item in ingredients %}
-          <div style="font-size: 18px; padding: 8px 0; border-bottom: 1px solid var(--line);">{{ item }}</div>
+          <label style="display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 18px; border-bottom: 1px solid var(--line);">
+            <input type="checkbox" name="ing" value="{{ item }}" checked style="width: 24px; height: 24px;">
+            {{ item }}
+          </label>
         {% endfor %}
       </div>
     {% else %}
       <p style="margin: 0; font-size: 16px; color: var(--sub);">재료를 찾지 못했습니다</p>
     {% endif %}
   </div>
+    <div class="card" style="display: flex; flex-direction: column; gap: 10px;">
+      <label for="extra" style="font-size: 16px; font-weight: 500;">빠진 재료 (쉼표로 여러 개)</label>
+      <input type="text" id="extra" name="extra" style="min-height: 48px; border-radius: 12px; border: 1px solid var(--line); padding: 0 12px; font-size: 16px;">
+    </div>
+    <button type="submit" name="action" value="recommend" style="min-height: 54px; border-radius: 16px; background: var(--text); color: #FFFFFF; font-size: 17px; font-weight: 700; border: 0; cursor: pointer;">이 재료로 메뉴 추천받기</button>
+  </form>
+  <a class="back" href="/">다른 사진 올리기</a>
+{% elif step == "menus" %}
+  <h1>추천 메뉴</h1>
+  {% for menu in menus %}
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: baseline;">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 700;">{{ menu.name }}</h2>
+        <span style="color: var(--accent); font-weight: 700; font-size: 16px;">{{ menu.minutes }}분</span>
+      </div>
+      <p style="margin: 4px 0; color: var(--sub); font-size: 16px;">
+        사용 재료: {{ menu.uses|join(', ') }}
+      </p>
+      {% if menu.missing %}
+        <div class="badge warn">부족: {{ menu.missing|join(', ') }}</div>
+      {% else %}
+        <div class="badge ok">지금 바로 가능</div>
+      {% endif %}
+      <details style="margin-top: 8px;">
+        <summary style="cursor: pointer; font-size: 16px; font-weight: 500; color: var(--sub);">만드는 법</summary>
+        <ol style="margin-top: 8px; padding-left: 24px; font-size: 16px;">
+          {% for step in menu.steps %}
+            <li style="margin-bottom: 4px;">{{ step }}</li>
+          {% endfor %}
+        </ol>
+      </details>
+    </div>
+  {% endfor %}
+  <form method="post">
+    {% for ing in ingredients %}
+      <input type="hidden" name="ing" value="{{ ing }}">
+    {% endfor %}
+    <button type="submit" name="action" value="fix" style="min-height: 48px; border-radius: 16px; background: var(--text); color: #FFFFFF; font-size: 16px; font-weight: 700; border: 0; cursor: pointer; width: 100%;">재료 고치기</button>
+  </form>
+  <form method="post">
+    {% for ing in ingredients %}
+      <input type="hidden" name="ing" value="{{ ing }}">
+    {% endfor %}
+    {% for menu in menus %}
+      <input type="hidden" name="exclude" value="{{ menu.name }}">
+    {% endfor %}
+    <button type="submit" name="action" value="more" style="min-height: 48px; border-radius: 16px; background: var(--accent); color: #FFFFFF; font-size: 16px; font-weight: 700; border: 0; cursor: pointer; width: 100%;">다른 메뉴 3개 더 보기</button>
+  </form>
   <a class="back" href="/">다른 사진 올리기</a>
 {% endif %}
 </main>
@@ -170,6 +224,23 @@
       img.alt = '고른 사진 미리보기';
       preview.replaceChildren(img);
       submit.disabled = false;
+    });
+  });
+
+  document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', (e) => {
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) {
+        const action = btn.getAttribute('name') === 'action' ? btn.getAttribute('value') : '';
+        if (action === 'recognize' || action === 'fix') {
+          btn.textContent = '인식 중...';
+        } else if (action === 'recommend' || action === 'more') {
+          btn.textContent = '추천 중...';
+        }
+        setTimeout(() => {
+          btn.disabled = true;
+        }, 0);
+      }
     });
   });
 </script>

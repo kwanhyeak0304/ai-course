@@ -286,7 +286,7 @@ week15/
 ├── PLAN.md        이 기획 문서 (계획)
 ├── PROGRESS.md    단계별 진행 기록
 ├── TEST.md        단계별 테스트 결과
-├── test_images/   2단계 테스트 사진 T1~T5
+├── test_images/   (사진은 라이선스 때문에 저장소에 올리지 않고, 출처만 TEST.md와 HANDOFF.md 9장에 적는다)
 └── fridge/
     ├── app.py
     └── templates/index.html

@@ -85,7 +85,7 @@ def parse_json(text):
         return None
 ```
 
-## 4. 지금 코드 상태 (1단계 완료)
+## 4. 지금 코드 상태 (5단계 완료)
 
 ### 4.1 파일 구성
 
@@ -100,7 +100,7 @@ week15/
     └── templates/index.html   화면 (한 파일, step 값으로 화면을 바꾼다)
 ```
 
-### 4.2 app.py (1단계)
+### 4.2 app.py (5단계)
 
 | 이름 | 하는 일 |
 | --- | --- |
@@ -109,14 +109,24 @@ week15/
 | `index()` `GET /` | `step="upload"` 화면 |
 | `index()` `POST /` | 사진이 없으면 `error="사진을 먼저 골라 주세요."`, 있으면 파일 이름·형식·크기를 터미널에 출력하고 `step="received"` 화면 |
 | `too_large()` | 413 오류 시 안내 문구 |
-| 실행 | `app.run(host="0.0.0.0", port=5000, debug=True)` |
+| `ask_json()` | gemma4에게 요청하고 JSON을 파싱한다. 실패 시 1회 자동 재시도한다. |
+| `recommend_menus()` | 확정 재료로 메뉴 3개를 추천한다. (`exclude` 지원) |
+| `verify_menus()` | 추천된 메뉴의 재료를 검증하여 `missing` 재료를 분류한다. |
+| 실행 | `app.run(host="0.0.0.0", port=5000, debug=os.environ.get("FLASK_DEBUG") == "1")` |
 
-### 4.3 index.html (1단계)
+### 4.3 index.html (5단계)
 
-- Jinja2 `{% if step == "upload" %}` … `{% elif step == "received" %}` 로 화면을 나눈다.
-- `upload` 화면: 미리보기 칸(`#preview`), "카메라로 찍기"(`capture="environment"`), "앨범에서 고르기", "재료 인식하기"(`#submit`, 사진을 고르기 전에는 `disabled`).
-- 아래쪽 `<script>`: 사진을 고르면 미리보기를 보여 주고, 다른 쪽 입력을 비우고, `#submit`을 켠다.
-- `received` 화면은 1단계 확인용이다. **2단계에서 재료 목록 화면으로 바꾼다.**
+- Jinja2 `{% if step == "..." %}`를 사용하여 `upload`, `ingredients`, `menus` 화면을 전환한다.
+- `upload` 화면: 카메라/앨범 선택, 미리보기, "재료 인식하기" 버튼.
+- `ingredients` 화면: 재료 체크박스 목록, 빠진 재료 입력창, "이 재료로 메뉴 추천받기" 버튼.
+- `menus` 화면: 메뉴별 카드(이름, 시간, 사용 재료, 부족 재료 배지, 조리 단계), "재료 고치기", "다른 메뉴 3개 더 보기" 버튼.
+- JavaScript: 사진 미리보기 기능, 모든 폼의 제출 시 버튼 비활성화 및 텍스트 변경(중복 제출 방지).
+
+---
+
+## 5. 남은 단계
+
+모든 요구사항 구현 및 오류 처리가 완료되어 프로젝트가 종료되었다.
 
 ## 5. 남은 단계
 
