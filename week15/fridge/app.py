@@ -64,28 +64,105 @@ def build_ingredients(checked, extra_text):
     return result
 
 def recommend_menus(ingredients, exclude):
-    prompt = f"""당신은 요리 전문가입니다. 아래 식재료들을 사용하여 만들 수 있는 맛있는 메뉴 5개를 추천해주세요.
-식재료 목록: {", ".join(ingredients)}
+    prompt = f"""내가 가진 재료: {", ".join(ingredients)}
+기본 양념(소금, 후추, 간장, 설탕, 식용유)은 있다고 가정한다.
+위 재료만으로 만들 수 있는 집밥 메뉴 3개를 추천하라. 주재료는 반드시 내가 가진 재료 안에서 고른다.
+다른 설명 없이 아래 형식의 JSON으로만 답하라.
+{{"menus": [{{"name": "메뉴 이름", "minutes": 15, "uses": ["계란"], "missing": [], "steps": ["1단계", "2단계"]}}]}}"""
 
-반드시 아래 JSON 형식으로만 답변하세요. 다른 설명은 필요 없습니다.
-{{
-  "menus": ["메뉴1", "메뉴2", "메뉴3", "메뉴4", "메뉴5"]
-}}"""
     if exclude:
         prompt += f"\n다음 메뉴는 제외하라: {', '.join(exclude)}"
 
-    try:
-        result = ask_json(prompt)
-        if isinstance(result, dict) and isinstance(result.get("menus"), list):
-            menus = result["menus"]
-            print(f"[4단계] 추천 결과 {len(menus)}개")
-            return menus
-        else:
-            print("[4단계] JSON 읽기 실패")
-            return None
-    except Exception as e:
-        print(f"[4단계] 오류 발생: {e}")
+    # try/except로 감싸지 않음 (연결 오류는 index()에서 처리하도록 함)
+    result = ask_json(prompt)
+
+    if isinstance(result, dict) and isinstance(result.get("menus"), list):
+        menus = result["menus"]
+        print(f"[4단계] 추천 결과 {len(menus)}개")
+        return menus
+    else:
+        print("[4단계] JSON 읽기 실패")
         return None
+
+def verify_menus(menus, ingredients):
+    verified_list = []
+    basic_seasonings = ["소금", "후추", "간장", "설탕", "식용유", "물"]
+
+    for menu in menus:
+        if not isinstance(menu, dict):
+            continue
+
+        # name 검증
+        name = menu.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        name = name.strip()
+
+        # minutes 검증
+        minutes_raw = menu.get("minutes", 0)
+        minutes = 0
+        if isinstance(minutes_raw, (int, float)):
+            minutes = int(minutes_raw)
+        elif isinstance(minutes_raw, str):
+            match = re.search(r'\d+', minutes_raw)
+            if match:
+                minutes = int(match.group())
+
+        # 리스트 정제 함수
+        def clean_list(lst):
+            if not isinstance(lst, list):
+                return []
+            return [str(x).strip() for x in lst if isinstance(x, str) and x.strip()]
+
+        original_uses = clean_list(menu.get("uses", []))
+        original_missing = clean_list(menu.get("missing", []))
+        steps = clean_list(menu.get("steps", []))
+
+        # uses와 missing 로직 처리
+        final_uses = []
+        new_missing = []
+
+        for u in original_uses:
+            is_available = False
+            # 1. 기본 양념 확인
+            for b in basic_seasonings:
+                if b in u or u in b:
+                    is_available = True
+                    break
+
+            # 2. 가진 재료 확인
+            if not is_available:
+                for i in ingredients:
+                    if i in u or u in i:
+                        is_available = True
+                        break
+
+            if is_available:
+                final_uses.append(u)
+            else:
+                new_missing.append(u)
+
+        # missing 병합: 원래 missing 먼저 + 새로 발견된 missing (중복 제거 및 순서 유지)
+        combined_missing = original_missing + new_missing
+        unique_missing = []
+        seen_missing = set()
+        for m in combined_missing:
+            if m not in seen_missing:
+                unique_missing.append(m)
+                seen_missing.add(m)
+
+        verified_list.append({
+            "name": name,
+            "minutes": minutes,
+            "uses": final_uses,
+            "missing": unique_missing,
+            "steps": steps
+        })
+
+        if len(verified_list) == 3:
+            break
+
+    return verified_list
 
 def ask_json(prompt, image_bytes=None, mime="image/jpeg"):
     result = parse_json(ask(prompt, image_bytes, mime))
